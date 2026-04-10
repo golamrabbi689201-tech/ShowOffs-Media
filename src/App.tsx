@@ -7,14 +7,11 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { initializeApp } from 'firebase/app';
 import { 
-  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, User 
-} from 'firebase/auth';
-import { 
   getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, orderBy, 
   addDoc, updateDoc, deleteDoc, getDocFromServer 
 } from 'firebase/firestore';
 import { 
-  LayoutDashboard, Users, CheckSquare, Calendar, Shield, LogOut, Menu, X, 
+  LayoutDashboard, Users, CheckSquare, Calendar, Shield, Menu, X, 
   Plus, Search, Filter, MoreVertical, MessageSquare, Clock, AlertCircle,
   Trash2, Edit2, ExternalLink, Phone, Instagram, Facebook, Linkedin,
   CheckCircle2, Circle, PlayCircle, Send, TrendingUp, Target
@@ -33,12 +30,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 // --- FIREBASE INITIALIZATION ---
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-const googleProvider = new GoogleAuthProvider();
-
-export const loginWithGoogle = () => signInWithPopup(auth, googleProvider);
-export const logout = () => signOut(auth);
 
 // --- TYPES ---
 export type UserRole = 'admin' | 'member';
@@ -120,8 +112,8 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
+      userId: 'guest-user',
+      email: 'guest@showoffs.media',
     },
     operationType,
     path
@@ -485,23 +477,14 @@ function AdminPanel() {
 // --- MAIN APP ---
 
 interface AuthContextType {
-  user: User | null;
+  user: any;
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
 }
 
-const AuthContext = createContext<AuthContextType>({ user: null, profile: null, loading: true, isAdmin: false });
+const AuthContext = createContext<AuthContextType>({ user: null, profile: null, loading: false, isAdmin: true });
 export const useAuth = () => useContext(AuthContext);
-
-function AuthGuard({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) {
-  const { user, loading, isAdmin } = useAuth();
-  const location = useLocation();
-  if (loading) return <div className="flex items-center justify-center min-h-screen bg-slate-950"><div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div></div>;
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
-  if (adminOnly && !isAdmin) return <Navigate to="/" replace />;
-  return <>{children}</>;
-}
 
 function Sidebar() {
   const { profile, isAdmin } = useAuth();
@@ -516,7 +499,7 @@ function Sidebar() {
 
   return (
     <div className="fixed inset-y-0 left-0 w-64 bg-slate-950 border-r border-slate-800 flex flex-col z-50">
-      <div className="p-6"><h1 className="text-2xl font-bold text-white flex items-center gap-2"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center"><span className="text-white font-black">E</span></div>Elite Portal</h1></div>
+      <div className="p-6"><h1 className="text-2xl font-bold text-white flex items-center gap-2"><div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center"><span className="text-white font-black">S</span></div>ShowOffs Media</h1></div>
       <nav className="flex-1 px-4 space-y-1">
         {navItems.map((item) => (
           <Link key={item.path} to={item.path} className={cn("flex items-center gap-3 px-4 py-3 rounded-xl transition-all", location.pathname === item.path ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20" : "text-slate-400 hover:bg-slate-900 hover:text-white")}>
@@ -525,28 +508,9 @@ function Sidebar() {
         ))}
       </nav>
       <div className="p-4 border-t border-slate-800">
-        <div className="flex items-center gap-3 px-4 py-3 mb-4">
+        <div className="flex items-center gap-3 px-4 py-3">
           <img src={profile?.photoURL || `https://ui-avatars.com/api/?name=${profile?.displayName}`} className="w-10 h-10 rounded-full border-2 border-slate-800" referrerPolicy="no-referrer" />
           <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-white truncate">{profile?.displayName}</p><p className="text-xs text-slate-500 truncate capitalize">{profile?.role}</p></div>
-        </div>
-        <button onClick={() => logout()} className="w-full flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-red-950/30 hover:text-red-400 rounded-xl transition-all"><LogOut className="w-5 h-5" /><span className="font-medium">Logout</span></button>
-      </div>
-    </div>
-  );
-}
-
-function LoginPage() {
-  const { user } = useAuth();
-  if (user) return <Navigate to="/" replace />;
-  return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <div className="max-w-md w-full text-center">
-        <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-blue-900/40"><span className="text-white text-4xl font-black">E</span></div>
-        <h1 className="text-4xl font-bold text-white mb-2 tracking-tight">Elite Portal</h1>
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-3xl shadow-2xl mt-12">
-          <button onClick={() => loginWithGoogle()} className="w-full flex items-center justify-center gap-3 bg-white text-slate-950 py-4 rounded-2xl font-bold hover:bg-slate-100 transition-all">
-            <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5" />Continue with Google
-          </button>
         </div>
       </div>
     </div>
@@ -554,34 +518,33 @@ function LoginPage() {
 }
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    return onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        if (userDoc.exists()) {
-          setProfile(userDoc.data() as UserProfile);
-        } else {
-          const newProfile: UserProfile = { uid: firebaseUser.uid, email: firebaseUser.email || '', displayName: firebaseUser.displayName || 'User', photoURL: firebaseUser.photoURL || '', role: firebaseUser.email === 'golamrabbi689201@gmail.com' ? 'admin' : 'member', createdAt: new Date().toISOString() };
-          await setDoc(doc(db, 'users', firebaseUser.uid), newProfile);
-          setProfile(newProfile);
-        }
-      } else setProfile(null);
-      setLoading(false);
-    });
-  }, []);
+  const [profile] = useState<UserProfile>({
+    uid: 'admin-1',
+    email: 'admin@showoffs.media',
+    displayName: 'ShowOffs Admin',
+    photoURL: 'https://picsum.photos/seed/admin/200',
+    role: 'admin',
+    createdAt: new Date().toISOString()
+  });
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin' }}>
+    <AuthContext.Provider value={{ user: { uid: 'admin-1' }, profile, loading: false, isAdmin: true }}>
       <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/*" element={<AuthGuard><div className="min-h-screen bg-slate-950 text-slate-200"><Sidebar /><main className="pl-64 min-h-screen"><div className="p-8 max-w-7xl mx-auto"><Routes><Route path="/" element={<Dashboard />} /><Route path="/leads" element={<Leads />} /><Route path="/tasks" element={<Tasks />} /><Route path="/standups" element={<Standups />} /><Route path="/admin" element={<AuthGuard adminOnly><AdminPanel /></AuthGuard>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes></div></main></div></AuthGuard>} />
-        </Routes>
+        <div className="min-h-screen bg-slate-950 text-slate-200">
+          <Sidebar />
+          <main className="pl-64 min-h-screen">
+            <div className="p-8 max-w-7xl mx-auto">
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/leads" element={<Leads />} />
+                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/standups" element={<Standups />} />
+                <Route path="/admin" element={<AdminPanel />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          </main>
+        </div>
       </BrowserRouter>
     </AuthContext.Provider>
   );
