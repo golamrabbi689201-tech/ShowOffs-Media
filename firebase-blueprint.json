@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and role information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Potential client lead",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "source": { "type": "string", "enum": ["LinkedIn", "Instagram", "Facebook", "WhatsApp"] },
+        "status": { "type": "string", "enum": ["warm", "hot", "interested", "convert"] },
+        "assignedTo": { "type": "string" },
+        "notes": { "type": "string" },
+        "contactInfo": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "source", "status", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Agency work task",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in-progress", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "assignedTo": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Task comment",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "authorId", "content", "createdAt"]
+    },
+    "Standup": {
+      "title": "Standup",
+      "description": "Daily standup meeting log",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "yesterday": { "type": "string" },
+        "today": { "type": "string" },
+        "blockers": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "yesterday", "today", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Lead management"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Task management"
+    },
+    "/tasks/{taskId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on tasks"
+    },
+    "/standups/{standupId}": {
+      "schema": "Standup",
+      "description": "Daily standup logs"
+    }
+  }
+}
